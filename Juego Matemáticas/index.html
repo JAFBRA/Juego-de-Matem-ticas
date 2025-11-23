@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pelea por Turnos Pixel Art - Inicio</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#05213d; --panel:rgba(16,34,60,0.96); --white:#eaf6ff; --red:#ff4343; --blue:#4dc3ff; --muted:#cfefff; }
+    body{
+      margin:0;
+      font-family:'Press Start 2P',monospace;
+      background: var(--bg) url('img/campo.png') no-repeat center center fixed;
+      background-size: cover;
+      color:var(--white);
+    }
+
+    .main-container{
+      max-width:1100px;
+      margin:0 auto;
+      padding:16px 16px 48px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      min-height:80vh;
+    }
+
+    h1{
+      text-align:center;
+      font-size:1.6em;
+      color:var(--red);
+      margin:6px 0 14px;
+      text-shadow:2px 2px 0 #05213d, 0 0 12px var(--red);
+    }
+
+    /* TOP PROFILES */
+    .top-profiles {
+      width:100%;
+      max-width:1100px;
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:12px;
+      align-items:center;
+      pointer-events:none;
+    }
+    .profile-box {
+      flex: 1 1 48%;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      background: linear-gradient(180deg, rgba(10,20,40,0.6), rgba(10,20,40,0.4));
+      padding:12px;
+      border-radius:12px;
+      border:4px solid rgba(255,255,255,0.03);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.5);
+      min-height:64px;
+      pointer-events:auto;
+    }
+    .profile-box .avatar {
+      width:52px;
+      height:52px;
+      background:#23395d;
+      border-radius:8px;
+      image-rendering:pixelated;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:12px;
+      color:var(--white);
+    }
+    .profile-box .info { display:flex; flex-direction:column; gap:2px; }
+    .profile-box .info .name { font-weight:bold; font-size:0.95em; letter-spacing:1px; }
+    .profile-box .info .meta { font-size:11px; color:var(--muted); opacity:0.95; }
+
+    .profile-box.red { border-color: var(--red); box-shadow: 0 10px 30px rgba(255,67,67,0.12); }
+    .profile-box.blue { border-color: var(--blue); box-shadow: 0 10px 30px rgba(77,195,255,0.10); }
+
+    /* EXISTING USERS PANEL */
+    .existing-users {
+      width:100%;
+      max-width:1100px;
+      display:flex;
+      justify-content:center;
+      margin-bottom:12px;
+    }
+    .existing-users .box {
+      width:100%;
+      background:var(--panel);
+      border-radius:12px;
+      padding:10px;
+      border:3px solid rgba(255,255,255,0.03);
+      box-shadow:0 8px 24px rgba(0,0,0,0.45);
+    }
+    .existing-users h3 { margin:0 0 8px 0; color:var(--white); font-size:0.98em; }
+    .users-list-inline { display:flex; flex-direction:column; gap:8px; max-height:160px; overflow:auto; padding-right:6px; }
+    .user-row-inline { display:flex; justify-content:space-between; align-items:center; padding:8px; border-radius:8px; background:rgba(0,0,0,0.03); }
+    .user-row-inline .left { display:flex; gap:12px; align-items:center; }
+    .user-avatar-sm { width:36px; height:36px; border-radius:6px; background:#23395d; display:flex; align-items:center; justify-content:center; font-size:12px; }
+    .user-meta { font-size:12px; color:var(--muted); }
+
+    /* Main selection UI */
+    .players-select{
+      display:flex;
+      gap:40px;
+      width:100%;
+      justify-content:center;
+      align-items:flex-start;
+      flex-wrap:wrap;
+    }
+
+    .player-card{
+      background: var(--panel);
+      border-radius:16px;
+      padding:22px;
+      width:360px;
+      min-height:420px;
+      box-shadow:0 8px 30px rgba(0,0,0,0.45);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+    }
+
+    .player-card.red { border:4px solid var(--red); }
+    .player-card.blue { border:4px solid var(--blue); }
+
+    .player-label{
+      font-size:1.05em;
+      margin-bottom:8px;
+      color:var(--white);
+      letter-spacing:1px;
+      line-height:1.3;
+    }
+
+    .name-input{
+      width:86%;
+      padding:10px;
+      border-radius:8px;
+      border:3px solid var(--blue);
+      background:#05213d;
+      color:var(--white);
+      text-align:center;
+      margin-bottom:12px;
+      outline:none;
+      letter-spacing:1px;
+      line-height:1.3;
+    }
+
+    .characters-list{
+      display:flex;
+      gap:18px;
+      flex-wrap:wrap;
+      justify-content:center;
+      margin-top:6px;
+    }
+
+    .char-select{
+      width:160px;
+      min-height:220px;
+      background:#05213d;
+      border:3px solid var(--blue);
+      border-radius:12px;
+      padding:12px 8px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      cursor:pointer;
+      transition:transform .12s, box-shadow .12s, border-color .12s, background .12s;
+      box-shadow:0 6px 14px rgba(0,0,0,0.45);
+      letter-spacing:1px;
+      line-height:1.25;
+      text-align:center;
+    }
+
+    /* selected animation for both players */
+    .char-select.selected {
+      transform: translateY(-6px);
+      animation: pop .18s ease forwards;
+      z-index: 5;
+    }
+
+    @keyframes pop {
+      from { transform: translateY(0) scale(0.985); opacity: 0.98; }
+      to   { transform: translateY(-6px) scale(1); opacity: 1; }
+    }
+
+    .player-card.red .char-select { border-color: rgba(255,67,67,0.9); box-shadow: 0 8px 18px rgba(255,67,67,0.06); }
+    .player-card.red .char-select.selected { box-shadow:0 12px 28px rgba(255,67,67,0.18); border-color:#fff; background: linear-gradient(180deg, rgba(255,67,67,0.06), rgba(80,10,10,0.04)); }
+
+    .player-card.blue .char-select { border-color: rgba(77,195,255,0.9); box-shadow: 0 8px 18px rgba(77,195,255,0.06); }
+    .player-card.blue .char-select.selected { box-shadow:0 12px 28px rgba(77,195,255,0.18); border-color:#fff; background: linear-gradient(180deg, rgba(77,195,255,0.04), rgba(10,24,60,0.04)); }
+
+    .char-img{
+      width:92px;
+      height:92px;
+      image-rendering:pixelated;
+      border-radius:8px;
+      background:#23395d;
+      margin-bottom:8px;
+      object-fit:contain;
+    }
+
+    .char-name{
+      font-size:0.95em;
+      margin-bottom:6px;
+      color:var(--white);
+      letter-spacing:1.6px;
+      line-height:1.2;
+      white-space:pre-wrap;
+    }
+
+    .char-stats{
+      width:100%;
+      background:rgba(16,34,60,0.85);
+      border-radius:6px;
+      padding:8px 10px;
+      margin-bottom:8px;
+      text-align:left;
+      font-size:0.78em;
+      color:var(--white);
+      border:1px solid rgba(255,255,255,0.03);
+      letter-spacing:1px;
+      line-height:1.35;
+    }
+
+    .player-card.red .char-stats { border-color: rgba(255,67,67,0.06); background: linear-gradient(180deg, rgba(255,67,67,0.02), rgba(16,34,60,0.85)); }
+
+    .char-desc{
+      font-size:0.78em;
+      color:var(--muted);
+      text-align:center;
+      margin-top:6px;
+      letter-spacing:1px;
+      line-height:1.35;
+      word-break:normal;
+    }
+
+    .char-select.selected .char-desc { font-weight: 700; }
+
+    /* ---- Controls bar (centered start, colored side buttons) ---- */
+    .controls-bar {
+      width:100%;
+      max-width:1100px;
+      display:grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items:center;
+      gap:18px;
+      margin-top:18px;
+      padding:6px 8px;
+    }
+
+    .start-big {
+      justify-self:center;
+      background: linear-gradient(180deg, #ff9b5a, #ff7a3a);
+      border: 2px solid rgba(255,255,255,0.08);
+      color: #05213d;
+      padding:14px 30px;
+      border-radius:20px;
+      font-weight:bold;
+      font-size:1.05em;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      cursor:pointer;
+      transition: transform .08s ease;
+    }
+    .start-big:active { transform: translateY(1px) scale(0.998); }
+
+    .side-btn {
+      width:100%;
+      padding:12px 18px;
+      border-radius:14px;
+      font-weight:bold;
+      cursor:pointer;
+      border:2px solid rgba(0,0,0,0.08);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      color:#05213d;
+    }
+    /* left = red, right = blue (solid, no transparency) */
+    #open-shop.side-btn {
+      justify-self:start;
+      background: linear-gradient(180deg, #ff6b6b, #ff4343);
+      border-color: rgba(255,67,67,0.9);
+      color: #fff;
+    }
+    #manage-users.side-btn {
+      justify-self:end;
+      background: linear-gradient(180deg, #6bd8ff, #4dc3ff);
+      border-color: rgba(77,195,255,0.9);
+      color: #05213d;
+    }
+
+    @media (max-width:800px) {
+      .controls-bar { grid-template-columns: 1fr; gap:10px; }
+      #open-shop.side-btn, #manage-users.side-btn { justify-self:stretch; }
+      .start-big { justify-self:stretch; }
+    }
+
+    /* notice area for showing module/load errors */
+    .notice {
+      width:100%;
+      max-width:1100px;
+      margin-top:8px;
+      color:#ffcccb;
+      font-size:13px;
+      text-align:center;
+    }
+  </style>
+
+  <!-- Load users.js as early as possible; use defer so it executes before DOMContentLoaded handlers -->
+  <script src="js/users.js" defer></script>
+</head>
+<body>
+  <div class="main-container">
+
+    <!-- TOP PROFILES -->
+    <div class="top-profiles" id="top-profiles">
+      <div class="profile-box red" id="top-p1">
+        <div class="avatar" id="top-p1-avatar">P1</div>
+        <div class="info">
+          <div class="name" id="top-p1-name">Jugador 1</div>
+          <div class="meta" id="top-p1-meta">Coins: 0</div>
+        </div>
+      </div>
+
+      <div class="profile-box blue" id="top-p2">
+        <div class="avatar" id="top-p2-avatar">P2</div>
+        <div class="info" style="align-items:flex-end;">
+          <div class="name" id="top-p2-name">Jugador 2</div>
+          <div class="meta" id="top-p2-meta">Coins: 0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXISTING USERS PANEL -->
+    <div class="existing-users">
+      <div class="box" id="existing-users-box">
+        <h3>Perfiles existentes</h3>
+        <div class="users-list-inline" id="users-inline-list">
+          <!-- populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <h1>Pelea por Turnos — Selección de Personajes</h1>
+
+    <div class="players-select">
+      <div class="player-card red" id="player1-card">
+        <div class="player-label">Jugador 1</div>
+        <input id="p1name" class="name-input" placeholder="Ingresa tu nombre (Jugador 1)" />
+        <div class="characters-list" id="p1chars"></div>
+      </div>
+
+      <div class="player-card blue" id="player2-card">
+        <div class="player-label">Jugador 2</div>
+        <input id="p2name" class="name-input" placeholder="Ingresa tu nombre (Jugador 2)" />
+        <div class="characters-list" id="p2chars"></div>
+      </div>
+    </div>
+
+    <!-- Controls bar: left = shop (red), center = start, right = manage users (blue) -->
+    <div class="controls-bar">
+      <button id="open-shop" class="side-btn">Tienda</button>
+      <button id="start-btn" class="start-big" disabled>¡Comenzar pelea!</button>
+      <button id="manage-users" class="side-btn">Administrar usuarios</button>
+    </div>
+
+    <div class="notice" id="users-notice" aria-live="polite" role="status"></div>
+  </div>
+
+  <!-- users modal (unchanged structure) -->
+  <div class="modal-bg" id="users-modal" style="display:none;">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Administrar usuarios</strong>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="newUserNameModal" type="text" placeholder="Nuevo usuario" style="padding:8px;border-radius:8px;background:#05213d;color:var(--white);border:1px solid rgba(255,255,255,0.06);">
+          <button id="create-user-modal" class="btn-secondary">Crear</button>
+          <button id="close-users-modal" class="btn-secondary">Cerrar</button>
+        </div>
+      </div>
+      <div class="users-list" id="users-list-manage"></div>
+      <div style="margin-top:10px;color:var(--muted);font-size:13px;">Eliminar un usuario lo borrará permanentemente de este navegador.</div>
+    </div>
+  </div>
+
+  <script>
+    // SAFE USERS HELPER: fallback to localStorage if Users module isn't available
+    const USERS_KEY = "users_v1";
+    function usersAvailable(){ return typeof window.Users !== 'undefined'; }
+
+    function loadUsersFS(){
+      try {
+        const raw = localStorage.getItem(USERS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch(e){ console.error('loadUsersFS', e); return []; }
+    }
+    function saveUsersFS(arr){ try { localStorage.setItem(USERS_KEY, JSON.stringify(arr)); } catch(e){ console.error('saveUsersFS', e); } }
+    function createUserFS(name){
+      if(!name||!name.trim()) return { error: 'Nombre vacío' };
+      name = name.trim();
+      const users = loadUsersFS();
+      if (users.some(u => u.name.toLowerCase() === name.toLowerCase())) return { error: 'Nombre ya existe' };
+      const u = { id: 'u'+Date.now()+'_'+Math.floor(Math.random()*9999), name, coins:0, wins:0, inventory:[], createdAt:new Date().toISOString() };
+      users.push(u); saveUsersFS(users);
+      return { user: u };
+    }
+    function removeUserFS(id){ const users = loadUsersFS().filter(u=>u.id!==id); saveUsersFS(users); }
+    function findUserFS(id){ return loadUsersFS().find(u=>u.id===id) || null; }
+
+    // safe wrappers that use Users module if available else fallback
+    function safeGetAllUsers(){ return usersAvailable() ? Users.getAll() : loadUsersFS(); }
+    function safeCreateUser(name){ return usersAvailable() ? Users.create(name) : createUserFS(name); }
+    function safeRemoveUser(id){ if(usersAvailable()) Users.remove(id); else removeUserFS(id); }
+    function safeFindUser(id){ return usersAvailable() ? Users.find(id) : findUserFS(id); }
+
+    // Basic character data (unchanged)
+    const characters = [
+      { name: "Finn", img: "img/finn.png", stats: { ataque:30, defensa:30 }, desc:"Valiente aventurero.", attacks:[{name:"Espadazo",damage:18},{name:"Golpe Fuerte",damage:28},{name:"Ataque Heroico",damage:40}] },
+      { name: "Dulce Princesa", img: "img/dulceprincesa.png", stats: { ataque:28, defensa:34 }, desc:"Princesa con magia dulce.", attacks:[{name:"Rayo de Azúcar",damage:16},{name:"Explosión Dulce",damage:29},{name:"Magia Real",damage:38}] },
+      { name: "Rey Helado", img: "img/reyhelado.png", stats: { ataque:26, defensa:36 }, desc:"Regio y frío — controla el hielo.", attacks:[{name:"Lanza de Hielo",damage:17},{name:"Tormenta Glacial",damage:30},{name:"Reyazo Congelante",damage:42}] }
+    ];
+
+    // Ensure playerNames exists (was missing and caused start to fail)
+    let playerNames = ["",""];
+
+    // UI helpers
+    const noticeEl = document.getElementById('users-notice');
+    function showNotice(msg, timeout=3000){
+      noticeEl.textContent = msg;
+      if(timeout>0) setTimeout(()=>{ if(noticeEl.textContent===msg) noticeEl.textContent=''; }, timeout);
+    }
+
+    // Render existing users (inline)
+    function renderExistingUsers(){
+      const list = document.getElementById('users-inline-list');
+      list.innerHTML = '';
+      const users = safeGetAllUsers();
+      if (!users || users.length === 0) {
+        const div = document.createElement('div'); div.style.padding='8px'; div.style.color='var(--muted)'; div.textContent='No hay usuarios creados.'; list.appendChild(div);
+        return;
+      }
+      users.forEach(u=>{
+        const row = document.createElement('div'); row.className='user-row-inline';
+        const left = document.createElement('div'); left.className='left';
+        left.innerHTML = `<div class="user-avatar-sm">${(u.name[0]||'U').toUpperCase()}</div><div style="display:flex;flex-direction:column;"><div style="font-weight:bold">${u.name}</div><div class="user-meta">Coins: ${u.coins||0} · Wins: ${u.wins||0}</div></div>`;
+        const right = document.createElement('div'); right.style.display='flex'; right.style.gap='8px';
+        const use1 = document.createElement('button'); use1.className='btn-secondary'; use1.textContent='Usar (J1)';
+        use1.onclick = ()=> { document.getElementById('p1name').value = u.name; checkReady(); updateTopProfiles(); persistSelectedPlayerUserId(0,u.id); };
+        const use2 = document.createElement('button'); use2.className='btn-secondary'; use2.textContent='Usar (J2)';
+        use2.onclick = ()=> { document.getElementById('p2name').value = u.name; checkReady(); updateTopProfiles(); persistSelectedPlayerUserId(1,u.id); };
+        const del = document.createElement('button'); del.className='danger'; del.textContent='Eliminar';
+        del.onclick = ()=> { if(!confirm(`Eliminar usuario "${u.name}" permanentemente?`)) return; safeRemoveUser(u.id); renderExistingUsers(); renderUsersManage(); updateTopProfiles(); showNotice('Usuario eliminado'); };
+        right.appendChild(use1); right.appendChild(use2); right.appendChild(del);
+        row.appendChild(left); row.appendChild(right);
+        list.appendChild(row);
+      });
+    }
+
+    // Modal manage list
+    function renderUsersManage(){
+      const container = document.getElementById('users-list-manage');
+      container.innerHTML = '';
+      const users = safeGetAllUsers();
+      if (!users || users.length === 0) {
+        container.innerHTML = '<div style="padding:8px;color:var(--muted);">No hay usuarios creados.</div>';
+        return;
+      }
+      users.forEach(u=>{
+        const row = document.createElement('div'); row.className='user-row';
+        const left = document.createElement('div'); left.innerHTML = `<div style="font-weight:bold;">${u.name}</div><div class="meta">Coins: ${u.coins||0} · Wins: ${u.wins||0}</div>`;
+        const right = document.createElement('div'); right.style.display='flex'; right.style.gap='8px';
+        const selectBtn = document.createElement('button'); selectBtn.className='btn-secondary'; selectBtn.textContent='Usar';
+        selectBtn.onclick = ()=> { const which = prompt('¿Asignar a Jugador 1 o 2? Escribe 1 o 2'); if(which==='1'){ document.getElementById('p1name').value = u.name; checkReady(); updateTopProfiles(); closeUsersModal(); persistSelectedPlayerUserId(0,u.id); } else if(which==='2'){ document.getElementById('p2name').value = u.name; checkReady(); updateTopProfiles(); closeUsersModal(); persistSelectedPlayerUserId(1,u.id); } };
+        const delBtn = document.createElement('button'); delBtn.className='danger'; delBtn.textContent='Eliminar';
+        delBtn.onclick = ()=> { if(!confirm(`Eliminar usuario "${u.name}" permanentemente?`)) return; safeRemoveUser(u.id); renderUsersManage(); renderExistingUsers(); updateTopProfiles(); showNotice('Usuario eliminado'); };
+        right.appendChild(selectBtn); right.appendChild(delBtn);
+        row.appendChild(left); row.appendChild(right);
+        container.appendChild(row);
+      });
+    }
+
+    // Persist mapping between players and userId
+    function persistSelectedPlayerUserId(playerIdx, userId){
+      try {
+        const sel = JSON.parse(localStorage.getItem('selectedPlayers')||'[{},{}]');
+        sel[playerIdx] = sel[playerIdx] || {};
+        sel[playerIdx].userId = userId;
+        const existingChars = JSON.parse(localStorage.getItem('playerChars')||'[0,1]');
+        sel[playerIdx].charIdx = sel[playerIdx].charIdx != null ? sel[playerIdx].charIdx : existingChars[playerIdx] || 0;
+        localStorage.setItem('selectedPlayers', JSON.stringify(sel));
+      } catch(e){ console.warn('persistSelectedPlayerUserId', e); }
+    }
+
+    // Top profiles / UI & character selection logic (unchanged core, made safe)
+    function updateTopProfiles(){
+      const p1 = document.getElementById('p1name').value.trim() || 'Jugador 1';
+      const p2 = document.getElementById('p2name').value.trim() || 'Jugador 2';
+      document.getElementById('top-p1-name').textContent = p1;
+      document.getElementById('top-p2-name').textContent = p2;
+      let coins1 = 0, coins2 = 0;
+      try {
+        const sel = JSON.parse(localStorage.getItem('selectedPlayers')||'[{},{}]');
+        if (sel[0] && sel[0].userId) { const u = safeFindUser(sel[0].userId); if (u) coins1 = u.coins || 0; } else { const u = safeGetAllUsers().find(x=>x.name===p1); if(u) coins1 = u.coins || 0; }
+        if (sel[1] && sel[1].userId) { const u2 = safeFindUser(sel[1].userId); if (u2) coins2 = u2.coins || 0; } else { const u2 = safeGetAllUsers().find(x=>x.name===p2); if(u2) coins2 = u2.coins || 0; }
+      } catch(e){ console.warn('updateTopProfiles', e); }
+      document.getElementById('top-p1-meta').textContent = `Coins: ${coins1}`;
+      document.getElementById('top-p2-meta').textContent = `Coins: ${coins2}`;
+      document.getElementById('top-p1-avatar').textContent = (p1[0]||'P').toUpperCase();
+      document.getElementById('top-p2-avatar').textContent = (p2[0]||'P').toUpperCase();
+    }
+
+    // Character rendering & selection (kept)
+    function renderCharOptions(playerIdx){
+      const container = document.getElementById(`p${playerIdx+1}chars`);
+      container.innerHTML = '';
+      characters.forEach((char, idx)=>{
+        const card = document.createElement('div');
+        card.className = 'char-select' + (selectedChar[playerIdx] === idx ? ' selected' : '');
+        card.tabIndex = 0;
+        card.onclick = () => {
+          if (selectedChar[1-playerIdx] === idx) { card.style.outline = "3px solid rgba(255,255,255,0.12)"; setTimeout(()=>card.style.outline='',600); }
+          const prev = selectedChar[playerIdx];
+          selectedChar[playerIdx] = idx;
+          renderCharOptions(0); renderCharOptions(1); checkReady();
+          if (prev === idx) { const el = container.querySelector('.char-select.selected'); if(el){ el.classList.remove('selected'); void el.offsetWidth; el.classList.add('selected'); } }
+          try { const sel = JSON.parse(localStorage.getItem('selectedPlayers')||'[{},{}]'); sel[playerIdx] = sel[playerIdx]||{}; sel[playerIdx].charIdx = idx; localStorage.setItem('selectedPlayers', JSON.stringify(sel)); } catch(e){}
+        };
+        card.onkeypress = (e)=>{ if(e.key==='Enter'||e.key===' ') card.onclick(); };
+        card.innerHTML = `<img src="${char.img}" class="char-img" alt="${char.name}"><div class="char-name">${char.name}</div><div class="char-stats">Ataque: <strong>${char.stats.ataque}</strong><br>Defensa: <strong>${char.stats.defensa}</strong></div><div class="char-desc">${char.desc}</div>`;
+        container.appendChild(card);
+      });
+    }
+
+    function checkReady(){
+      playerNames[0] = document.getElementById('p1name').value.trim();
+      playerNames[1] = document.getElementById('p2name').value.trim();
+      const ready = playerNames[0] && playerNames[1] && selectedChar[0] !== null && selectedChar[1] !== null;
+      document.getElementById('start-btn').disabled = !ready;
+      updateTopProfiles();
+    }
+
+    // Hook up buttons and modal
+    document.getElementById('open-shop').addEventListener('click', ()=>window.location.href='tienda.html');
+    document.getElementById('manage-users').addEventListener('click', ()=>{ renderUsersManage(); document.getElementById('users-modal').style.display='flex'; });
+    document.getElementById('close-users-modal').addEventListener('click', ()=>document.getElementById('users-modal').style.display='none');
+    document.getElementById('create-user-modal').addEventListener('click', ()=>{
+      const name = document.getElementById('newUserNameModal').value.trim();
+      if(!name) return alert('Ingresa un nombre válido.');
+      const res = safeCreateUser(name);
+      if(res && res.error) { alert(res.error); return; }
+      document.getElementById('newUserNameModal').value = '';
+      renderUsersManage(); renderExistingUsers(); updateTopProfiles(); showNotice('Usuario creado');
+    });
+
+    // Robust start handler to avoid errors caused by missing globals
+    function startBattle(){
+      // read names directly from inputs (fallback to defaults)
+      const p1 = (document.getElementById('p1name') && document.getElementById('p1name').value.trim()) || 'Jugador 1';
+      const p2 = (document.getElementById('p2name') && document.getElementById('p2name').value.trim()) || 'Jugador 2';
+      const c0 = (selectedChar && typeof selectedChar[0] !== 'undefined') ? selectedChar[0] : 0;
+      const c1 = (selectedChar && typeof selectedChar[1] !== 'undefined') ? selectedChar[1] : 1;
+
+      localStorage.setItem('playerNames', JSON.stringify([p1, p2]));
+      localStorage.setItem('playerChars', JSON.stringify([c0, c1]));
+      localStorage.setItem('charactersData', JSON.stringify(characters));
+
+      // ensure selectedPlayers mapping exists so pelea can read it
+      try {
+        const sel = JSON.parse(localStorage.getItem('selectedPlayers')||'[{},{}]');
+        sel[0] = sel[0] || {};
+        sel[1] = sel[1] || {};
+        if (sel[0].charIdx == null) sel[0].charIdx = c0;
+        if (sel[1].charIdx == null) sel[1].charIdx = c1;
+
+        // Attempt to populate userId by matching name when missing
+        const allUsers = safeGetAllUsers();
+        for (let i=0; i<2; i++){
+          if (!sel[i].userId) {
+            const name = (i===0 ? p1 : p2);
+            if (name && allUsers && allUsers.length) {
+              const found = allUsers.find(u => u.name === name);
+              if (found) sel[i].userId = found.id;
+            }
+          }
+        }
+
+        localStorage.setItem('selectedPlayers', JSON.stringify(sel));
+      } catch(e){ console.warn('startBattle: could not persist selectedPlayers mapping', e); }
+
+      // navigate
+      window.location.href = 'pelea.html';
+    }
+
+    // Replace previous start handler with robust one
+    const startBtn = document.getElementById('start-btn');
+    if (startBtn) {
+      // remove earlier listeners if any
+      startBtn.replaceWith(startBtn.cloneNode(true));
+      const newStartBtn = document.getElementById('start-btn') || document.querySelector('#start-btn');
+      if (newStartBtn) {
+        newStartBtn.addEventListener('click', function(){
+          // guard: do nothing if disabled
+          if (this.disabled) return;
+          startBattle();
+        });
+      }
+    }
+
+    // initialize UI on load
+    let selectedChar = [0,1];
+    document.addEventListener('DOMContentLoaded', ()=>{
+      // If charactersData not present, store it (compat)
+      if (!localStorage.getItem('charactersData')) localStorage.setItem('charactersData', JSON.stringify(characters));
+      // restore selectedPlayers mapping if present
+      try {
+        const sel = JSON.parse(localStorage.getItem('selectedPlayers')||'[{},{}]');
+        if (sel[0] && typeof sel[0].charIdx === 'number') selectedChar[0] = sel[0].charIdx;
+        if (sel[1] && typeof sel[1].charIdx === 'number') selectedChar[1] = sel[1].charIdx;
+      } catch(e){}
+      renderCharOptions(0); renderCharOptions(1);
+      renderExistingUsers(); renderUsersManage();
+      updateTopProfiles();
+      // show a gentle notice if Users module wasn't loaded (so user knows why modal might be slower)
+      if (!usersAvailable()) showNotice('Módulo Users no cargado: usando almacenamiento local como fallback.');
+    });
+  </script>
+</body>
+</html>

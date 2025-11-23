@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Tienda — Canjear monedas</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#05213d;
+      --panel-bg: rgba(16,34,60,0.98);
+      --white:#eaf6ff;
+      --accent:#4dc3ff;
+      --muted:#cfefff;
+    }
+
+    html,body { height:100%; }
+    body{
+      margin:0;
+      font-family:'Press Start 2P',monospace;
+      /* BACKGROUND CHANGED: use tienda.png as full-page background */
+      background: url('img/tienda.png') no-repeat center center fixed;
+      background-size: cover;
+      color:var(--white);
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:28px 12px;
+    }
+
+    .box{
+      width:940px;
+      /* panel overlay kept to preserve readability over the new background */
+      background: linear-gradient(0deg, rgba(8,18,34,0.86), rgba(16,34,60,0.88));
+      border-radius:12px;
+      padding:18px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,255,255,0.04);
+      min-height: 380px;
+    }
+
+    h1{ color:var(--accent); text-align:left; margin:0 0 12px 0; }
+
+    .row{ display:flex; gap:12px; align-items:flex-start; }
+
+    .left{ width:34%; background:rgba(5,15,30,0.45); padding:12px; border-radius:8px; }
+    .right{ flex:1; padding:12px; background:rgba(3,10,20,0.34); border-radius:8px; }
+
+    label { display:block; margin-bottom:6px; font-size:12px; color:var(--white); }
+    select,input{ width:100%; padding:8px; border-radius:8px; margin-bottom:8px; background:#05213d; color:var(--white); border:2px solid rgba(255,255,255,0.03); }
+
+    .item{ display:flex; justify-content:space-between; align-items:center; padding:12px; border-bottom:1px dashed rgba(255,255,255,0.03); gap:12px; background:transparent; border-radius:8px; }
+    .item .meta { font-size:12px; color:var(--muted); opacity:0.95; max-width:72%; }
+
+    .btn{ padding:8px 10px; border-radius:8px; background:var(--accent); color:#05213d; border:none; cursor:pointer; font-weight:bold; }
+    .btn.red { background:#ff4343; color:#fff; }
+
+    .muted{ font-size:12px; color:var(--muted); margin-top:8px; }
+    .items-grid { display:grid; grid-template-columns:repeat(1,1fr); gap:8px; margin-top:6px; }
+    @media(min-width:800px){ .items-grid{ grid-template-columns:repeat(2,1fr); } }
+
+    .note { font-size:12px; color:#ffdede; margin-top:8px; }
+
+    /* responsive: adjust layout on small screens */
+    @media(max-width:1000px){
+      .box { width:92%; }
+    }
+    @media(max-width:700px){
+      .box { padding-top: 22px; }
+      .row { flex-direction:column; }
+      .left { width:100%; }
+      .right { width:100%; }
+      .items-grid { grid-template-columns:1fr; }
+    }
+
+    .empty { padding:12px; color:var(--muted); font-size:12px; }
+  </style>
+</head>
+<body>
+  <div class="box" role="main" aria-labelledby="shop-title">
+    <h1 id="shop-title">Tienda — Canjea tus monedas por ventajas</h1>
+
+    <div class="row">
+      <div class="left" aria-label="perfil">
+        <label for="userSelect">Selecciona perfil</label>
+        <select id="userSelect" aria-controls="inventory"></select>
+        <div class="muted" style="margin-top:6px">Monedas disponibles: <strong id="userCoins">0</strong></div>
+        <div class="muted" style="margin-top:10px">Inventario:</div>
+        <ul id="inventory" style="margin:8px 0 0 16px; padding:0; list-style:disc"></ul>
+        <div style="margin-top:12px;"><button class="btn" onclick="location.href='index.html'">Volver</button></div>
+        <div class="note">Al comprar, puedes indicar la clase/curso a la que aplica el artículo (opcional).</div>
+      </div>
+
+      <div class="right" aria-label="artículos disponibles">
+        <label>Artículos disponibles</label>
+        <div id="itemsList" class="items-grid" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cargar users.js con defer -->
+  <script src="js/users.js" defer></script>
+
+  <script>
+    // Artículos (mismos que definimos antes)
+    const SHOP_ITEMS = [
+      { id: 'extra_exam_point', name: 'Punto extra en el examen', cost: 6, desc: 'Suma +1 punto a tu nota del examen.' },
+      { id: 'extra_homework_point', name: 'Punto extra en la tarea', cost: 3, desc: 'Suma +1 punto a la nota de una tarea.' },
+      { id: 'extra_20min', name: '20 minutos más para el examen', cost: 8, desc: 'Añade 20 minutos adicionales al tiempo del examen.' },
+      { id: 'free_30min', name: '30 minutos libres', cost: 5, desc: '30 minutos libres (salida o actividad libre).' },
+      { id: 'use_phone', name: 'Poder usar celular en el examen', cost: 12, desc: 'Permiso para utilizar el celular durante el examen.' },
+      { id: 'teacher_help', name: 'Ayuda del Maestro en una pregunta', cost: 10, desc: 'Asistencia del profesor en una pregunta concreta.' },
+      { id: 'replace_question', name: 'Cambiar una pregunta por una más fácil', cost: 15, desc: 'Sustituye una pregunta por otra de menor dificultad.' }
+    ];
+
+    const USERS_KEY = 'users_v1';
+
+    // Fallback localStorage helpers
+    function loadUsersFS(){
+      try { return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); } catch(e){ console.error(e); return []; }
+    }
+    function saveUsersFS(arr){ try { localStorage.setItem(USERS_KEY, JSON.stringify(arr)); } catch(e){ console.error(e); } }
+    function findUserFS(id){ return loadUsersFS().find(u=>u.id===id) || null; }
+
+    // Safe wrappers preferring Users module
+    function usersAvailable(){ return typeof window.Users !== 'undefined' && Users.getAll; }
+    function safeGetAllUsers(){ return usersAvailable() ? Users.getAll() : loadUsersFS(); }
+    function safeFindUser(id){ return usersAvailable() ? Users.find(id) : findUserFS(id); }
+    function safeAwardCoin(id, amount){ if (usersAvailable()) return Users.awardCoin(id, amount); return updateUserCoinsFS(id, amount); }
+    function safeAddItem(id, item){ if (usersAvailable()) return Users.addItem(id, item.name || item.id); return addItemToUserFS(id, item); }
+    function updateUserCoinsFS(id, delta){
+      const users = loadUsersFS();
+      const idx = users.findIndex(u=>u.id===id);
+      if (idx === -1) return false;
+      users[idx].coins = (users[idx].coins||0) + Number(delta||0);
+      if (users[idx].coins < 0) users[idx].coins = 0;
+      saveUsersFS(users);
+      return true;
+    }
+    function addItemToUserFS(id, itemObj){
+      const users = loadUsersFS();
+      const idx = users.findIndex(u=>u.id===id);
+      if (idx === -1) return false;
+      users[idx].inventory = users[idx].inventory || [];
+      users[idx].inventory.push(itemObj);
+      saveUsersFS(users);
+      return true;
+    }
+
+    // UI rendering
+    function renderUsers(){
+      const select = document.getElementById('userSelect');
+      select.innerHTML = '';
+      const users = safeGetAllUsers();
+      if (!users || users.length === 0) {
+        const o = document.createElement('option'); o.value=''; o.textContent='-- No hay perfiles --'; select.appendChild(o);
+        renderUserInfo(); return;
+      }
+      users.forEach(u=>{
+        const o = document.createElement('option');
+        o.value = u.id;
+        o.textContent = `${u.name} (coins: ${u.coins||0})`;
+        select.appendChild(o);
+      });
+      select.onchange = renderUserInfo;
+      if (!select.value) select.value = users[0].id;
+      renderUserInfo();
+    }
+
+    function renderUserInfo(){
+      const uid = document.getElementById('userSelect').value;
+      const u = safeFindUser(uid) || { coins:0, inventory:[] };
+      document.getElementById('userCoins').textContent = u.coins || 0;
+      const inv = document.getElementById('inventory'); inv.innerHTML = '';
+      if (u.inventory && u.inventory.length) {
+        u.inventory.forEach(it=>{
+          const li = document.createElement('li');
+          if (typeof it === 'string') li.textContent = it;
+          else li.textContent = `${it.name}${it.class ? ' • Clase: '+it.class : ''} • ${new Date(it.boughtAt).toLocaleString()}`;
+          inv.appendChild(li);
+        });
+      } else {
+        const li = document.createElement('li'); li.className='empty'; li.textContent='Vacío'; inv.appendChild(li);
+      }
+    }
+
+    function renderShopItems(){
+      const container = document.getElementById('itemsList');
+      container.innerHTML = '';
+      SHOP_ITEMS.forEach(it=>{
+        const row = document.createElement('div'); row.className='item';
+        const left = document.createElement('div'); left.innerHTML = `<div style="font-weight:bold">${it.name}</div><div class="meta">${it.desc}</div>`;
+        const right = document.createElement('div'); right.style.textAlign='right';
+        const price = document.createElement('div'); price.style.fontWeight='bold'; price.style.marginBottom='8px'; price.textContent = `${it.cost} ⛀`;
+        const buyBtn = document.createElement('button'); buyBtn.className='btn'; buyBtn.textContent='Comprar';
+        buyBtn.onclick = ()=> buyItem(it.id);
+        right.appendChild(price); right.appendChild(buyBtn);
+        row.appendChild(left); row.appendChild(right);
+        container.appendChild(row);
+      });
+    }
+
+    function buyItem(itemId){
+      const uid = document.getElementById('userSelect').value;
+      if (!uid) return alert('Selecciona un perfil primero.');
+      const user = safeFindUser(uid);
+      if (!user) return alert('Perfil no encontrado.');
+      const item = SHOP_ITEMS.find(i=>i.id===itemId);
+      if (!item) return;
+
+      const className = prompt('Indica la clase/curso donde aplicar (opcional):', '');
+      if (!confirm(`Comprar "${item.name}" por ${item.cost} monedas?`)) return;
+
+      const coins = user.coins || 0;
+      if (coins < item.cost) return alert('No tienes suficientes monedas.');
+
+      safeAwardCoin(uid, -item.cost);
+      safeAddItem(uid, { id: item.id, name: item.name, class: className || null, boughtAt: new Date().toISOString() });
+
+      showTransient(`Comprado: ${item.name}`);
+      renderUsers();
+      renderUserInfo();
+      renderShopItems();
+    }
+
+    function showTransient(msg, ms=1600){
+      const prev = document.getElementById('_transient_shop_msg');
+      if (prev) prev.remove();
+      const d = document.createElement('div'); d.id='_transient_shop_msg';
+      d.style.position='fixed'; d.style.bottom='18px'; d.style.left='50%'; d.style.transform='translateX(-50%)';
+      d.style.background='rgba(0,0,0,0.6)'; d.style.color='#fff'; d.style.padding='10px 14px'; d.style.borderRadius='10px';
+      d.style.zIndex='9999'; d.style.fontFamily="'Press Start 2P',monospace"; d.textContent = msg;
+      document.body.appendChild(d);
+      setTimeout(()=>{ if (d.parentNode) d.parentNode.removeChild(d); }, ms);
+    }
+
+    // Init after DOM + users.js loaded
+    document.addEventListener('DOMContentLoaded', ()=>{
+      try {
+        const users = safeGetAllUsers();
+        if (!users || users.length === 0) {
+          if (!usersAvailable()) {
+            const demo = { id: 'demo_'+Date.now(), name: 'AlumnoDemo', coins: 12, wins:0, inventory:[], createdAt: new Date().toISOString() };
+            const arr = loadUsersFS(); arr.push(demo); saveUsersFS(arr);
+          }
+        }
+      } catch(e){ console.warn('init shop safeGetAllUsers', e); }
+
+      renderUsers();
+      renderShopItems();
+    });
+  </script>
+</body>
+</html>

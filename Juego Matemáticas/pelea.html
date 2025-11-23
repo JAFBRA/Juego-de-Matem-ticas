@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Pelea por Turnos Pixel Art</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background: #05213d url('img/campo.png') no-repeat center center fixed;
+      background-size: cover;
+      font-family: 'Press Start 2P', monospace;
+      margin: 0;
+      color: #eaf6ff;
+      overflow-x: hidden;
+    }
+
+    /* STATS */
+    .stats-corner {
+      position: fixed;
+      top: 18px;
+      width: 420px;
+      max-height: 340px;
+      overflow-y: auto;
+      background: rgba(16,34,60,0.97);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 0 18px #0b1a35c8;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      z-index: 8;
+    }
+    .stats-corner.red { left: 18px; border: 4px solid #ff4343; }
+    .stats-corner.blue { right: 18px; align-items: flex-end; border: 4px solid #4dc3ff; }
+
+    .stats-name { font-size: 1.04em; font-weight: bold; color: #eaf6ff; margin-bottom: 6px; letter-spacing: 2px; }
+    .stats-corner.blue .stats-name { color: #4dc3ff; }
+
+    .stats-char { font-size: 0.95em; color: #fff; margin-bottom: 6px; }
+    .stats-bar-bg {
+      width: 320px;
+      height: 20px;
+      background: #0b1a35;
+      border: 2px solid #fff;
+      border-radius: 8px;
+      position: relative;
+      margin-bottom: 6px;
+    }
+    .stats-bar {
+      height: 100%;
+      background: linear-gradient(90deg,#ff4343,#ffeaa7);
+      border-radius: 8px;
+      position: absolute;
+      left:0; top:0;
+      transition: width .35s;
+    }
+    .stats-corner.blue .stats-bar { background: linear-gradient(90deg,#4dc3ff,#eaf6ff 90%); }
+    .stats-hp { position:absolute; width:100%; text-align:center; top:0; left:0; font-size:0.95em; color:#fff; font-weight:bold; z-index:2; }
+
+    .stats-row { font-size: 0.95em; margin-bottom: 6px; color: #fff; }
+    .stats-label { color: #eaf6ff; font-weight: bold; }
+    .stats-corner.blue .stats-label { color: #4dc3ff; }
+
+    .stats-attacks { margin-top: 10px; display:flex; flex-direction:column; gap:8px; width:100%; align-items:flex-start; }
+    .stats-corner.blue .stats-attacks { align-items:flex-end; }
+
+    .attack-btn {
+      font-family: inherit;
+      font-size: 0.95em;
+      background: #05213d;
+      color: #ff4343;
+      border: 2px solid #ff4343;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      box-shadow: 0 0 6px #ff434322;
+      font-weight: bold;
+      letter-spacing: 1px;
+      width: calc(100% - 4px);
+      text-align: center;
+    }
+    .stats-corner.blue .attack-btn { color:#4dc3ff; border-color:#4dc3ff; box-shadow: 0 0 6px #4dc3ff22; }
+    .attack-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .attack-btn:hover { background:#ff4343; color:#05213d; }
+    .stats-corner.blue .attack-btn:hover { background:#4dc3ff; color:#05213d; }
+
+    /* CAMPO */
+    .battlefield {
+      width: 100vw;
+      height: 520px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      position: relative;
+      margin-top: 420px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* SPRITES */
+    .sprite-container {
+      width: 320px;
+      height: 320px;
+      position: relative;
+      margin-left: 6vw;
+      margin-right: 6vw;
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      pointer-events: none;
+      z-index: 30;
+    }
+    .sprite {
+      width: 320px;
+      height: 320px;
+      image-rendering: pixelated;
+      background: transparent;
+      position: absolute;
+      left: 0; top: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+    .sprite.right { transform: scaleX(-1); }
+
+    /* MODAL */
+    .modal-bg {
+      position: fixed; left: 0; top: 0; width: 100vw; height: 100vh;
+      background: rgba(14,32,74,0.78);
+      display: none; justify-content: center; align-items: center; z-index: 99;
+    }
+    .modal {
+      background: rgba(16,34,60,0.98);
+      border: 4px solid #4dc3ff;
+      border-radius: 18px;
+      padding: 36px;
+      min-width: 360px;
+      color: #fff;
+      text-align: center;
+      box-shadow: 0 0 30px #000c;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 1.02em;
+    }
+    .modal h2 { color:#ff4343; margin-bottom:14px; }
+    .modal .equation { margin-bottom:8px; color:#eaf6ff; font-weight:bold; }
+    .modal .timer { margin-bottom:12px; font-size:1.1em; color:#ffd36b; font-weight:bold; }
+    .modal .options { display:flex; flex-direction:column; gap:12px; align-items:center; }
+
+    .option-btn { padding:8px 18px; border-radius:8px; border:2px solid #23395d; background:#4dc3ff; color:#05213d; font-weight:bold; cursor:pointer; }
+    .option-btn:disabled { opacity:0.5; cursor:not-allowed; }
+
+    .numline { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; max-width:520px; }
+    .numline .dot { width:36px; height:36px; border-radius:6px; background:#0b1a35; display:flex; align-items:center; justify-content:center; cursor:pointer; border:2px solid transparent; }
+    .numline .dot:hover { border-color:#4dc3ff; }
+
+    /* Scale UI styles */
+    .scale-palette { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:8px; }
+    .scale-weight {
+      padding:6px 8px;
+      border-radius:8px;
+      border:2px solid rgba(255,255,255,0.06);
+      background:#05213d;
+      color:#eaf6ff;
+      cursor:grab;
+      user-select:none;
+    }
+    .scale-plate {
+      min-height:120px;
+      min-width:180px;
+      border:2px dashed rgba(255,255,255,0.06);
+      border-radius:8px;
+      padding:8px;
+      background: rgba(0,0,0,0.08);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+    }
+    .dropzone { min-height:48px; width:100%; display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+
+    /* BUBBLES area */
+    .bubble {
+      width:56px;
+      height:56px;
+      border-radius:50%;
+      background:#ffdd57;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:bold;
+      color:#05213d;
+      position:absolute;
+      cursor:pointer;
+      user-select:none;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+    }
+
+    /* Failure overlay */
+    .fail-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      background: rgba(0,0,0,0.6);
+      z-index: 250;
+      padding: 20px;
+    }
+    .fail-card {
+      background: linear-gradient(180deg,#2b2132,#0b1a2d);
+      border: 4px solid #ff6b6b;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      width: 640px;
+      max-width: 94%;
+      color: #fff;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      font-family: 'Press Start 2P', monospace;
+    }
+    .fail-sprite {
+      width:160px;
+      height:160px;
+      image-rendering:pixelated;
+      margin: 6px auto 12px;
+    }
+    .fail-text { font-size:13px; color:#ffd6d6; margin-bottom:8px; line-height:1.2; }
+
+    /* Winner overlay & back button */
+    .back-btn {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 110;
+      background: rgba(255,255,255,0.06);
+      color: #eaf6ff;
+      border: 2px solid rgba(255,255,255,0.06);
+      padding: 8px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .winner-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      background: rgba(0,0,0,0.7);
+      z-index: 200;
+      padding: 20px;
+    }
+    .winner-card {
+      background: linear-gradient(180deg,#05213d,#0b2d4a);
+      border: 4px solid #ffd36b;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      width: 640px;
+      max-width: 94%;
+      color: #fff;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      font-family: 'Press Start 2P', monospace;
+    }
+    .winner-sprite {
+      width:160px;
+      height:160px;
+      image-rendering:pixelated;
+      margin: 6px auto 12px;
+    }
+    .winner-title { font-size:18px; color:#ffd36b; margin-bottom:8px; }
+    .winner-text { font-size:13px; color:#eaf6ff; margin-bottom:12px; line-height:1.2; }
+    .winner-actions { display:flex; gap:12px; justify-content:center; margin-top:8px; }
+    .btn-primary { background:#ffd36b; color:#05213d; padding:10px 14px; border-radius:12px; font-weight:bold; border:none; cursor:pointer; }
+    .btn-secondary { background:transparent; color:#ffd36b; border:2px solid #ffd36b; padding:10px 14px; border-radius:12px; cursor:pointer; }
+
+    @media (max-width:1100px) {
+      .stats-corner { width: 90vw; left: 5vw; right: 5vw; top: 12px; max-height: 300px; }
+      .stats-bar-bg { width: calc(100% - 28px); }
+      .attack-btn { width: calc(100% - 4px); }
+      .battlefield { margin-top: 300px; height: 380px; }
+      .sprite-container, .sprite { width: 220px; height: 220px; z-index: 30; }
+      .back-btn { top: 12px; }
+    }
+    @media (max-width:600px) {
+      .stats-corner { width: 94vw; top: 8px; max-height: 260px; padding: 8px; }
+      .battlefield { margin-top: 220px; height: 260px; }
+      .sprite-container, .sprite { width: 110px; height: 110px; }
+      .stats-bar-bg { width: calc(100% - 28px); }
+      .winner-card { width: 94%; }
+      .fail-card { width: 92%; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Back to start button -->
+  <button class="back-btn" id="back-to-start">← Volver al inicio</button>
+
+  <!-- STATS -->
+  <div class="stats-corner red" id="stats-p1">
+    <div class="stats-name" id="stats-p1name"></div>
+    <div class="stats-char" id="stats-p1char"></div>
+    <div class="stats-bar-bg">
+      <div class="stats-bar" id="stats-p1hp" style="width:100%"></div>
+      <div class="stats-hp" id="stats-p1hptext">100 / 100</div>
+    </div>
+    <div class="stats-row"><span class="stats-label">Ataque:</span> <span id="stats-p1atk">0</span></div>
+    <div class="stats-row"><span class="stats-label">Defensa:</span> <span id="stats-p1def">0</span></div>
+    <div class="stats-attacks" id="stats-p1attacks"></div>
+  </div>
+
+  <div class="stats-corner blue" id="stats-p2">
+    <div class="stats-name" id="stats-p2name"></div>
+    <div class="stats-char" id="stats-p2char"></div>
+    <div class="stats-bar-bg">
+      <div class="stats-bar" id="stats-p2hp" style="width:100%"></div>
+      <div class="stats-hp" id="stats-p2hptext">100 / 100</div>
+    </div>
+    <div class="stats-row"><span class="stats-label">Ataque:</span> <span id="stats-p2atk">0</span></div>
+    <div class="stats-row"><span class="stats-label">Defensa:</span> <span id="stats-p2def">0</span></div>
+    <div class="stats-attacks" id="stats-p2attacks"></div>
+  </div>
+
+  <!-- CAMPO -->
+  <div class="battlefield">
+    <div class="sprite-container" id="battle-p1">
+      <img id="sprite-p1" class="sprite" src="img/finn_idle.gif" alt="Finn">
+    </div>
+    <div class="sprite-container" id="battle-p2">
+      <img id="sprite-p2" class="sprite right" src="img/dulceprincesa_idle.gif" alt="Dulce Princesa">
+    </div>
+  </div>
+
+  <!-- MODAL: now includes a timer display -->
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title">Resuelve la ecuación para atacar!</h2>
+      <div class="equation" id="modal-equation">x + 3 = 7</div>
+      <div class="timer" id="modal-timer">Tiempo: 30s</div>
+      <div class="options" id="modal-options"></div>
+      <div style="margin-top:12px;"><button class="option-btn" onclick="manualCancelModal()">Cancelar</button></div>
+    </div>
+  </div>
+
+  <!-- Failure overlay (shows damaged character + message) -->
+  <div class="fail-overlay" id="fail-overlay" aria-hidden="true">
+    <div class="fail-card" role="status">
+      <img id="fail-sprite" class="fail-sprite" src="" alt="Daño">
+      <div class="fail-text" id="fail-text">Fallaste, pero no te preocupes ya lo haras mejor la proxima vez, sigue intentando</div>
+    </div>
+  </div>
+
+  <!-- Winner overlay -->
+  <div class="winner-overlay" id="winner-overlay" aria-hidden="true">
+    <div class="winner-card" role="dialog" aria-modal="true">
+      <div class="winner-title" id="winner-title">¡Felicitaciones!</div>
+      <img id="winner-sprite" class="winner-sprite" src="" alt="Ganador">
+      <div class="winner-text" id="winner-text">Lo has hecho muy bien — eres un crack matemático</div>
+      <div class="winner-actions">
+        <button class="btn-primary" id="winner-playagain">Jugar de nuevo</button>
+        <button class="btn-secondary" id="winner-back">Volver al inicio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Include users.js so awards are saved without manual edits -->
+  <script src="js/users.js"></script>
+
+  <script>
+    // datos y personajes
+    const playerNames = JSON.parse(localStorage.getItem("playerNames") || '["Jugador 1","Jugador 2"]');
+    const playerCharsIdx = JSON.parse(localStorage.getItem("playerChars") || '[0,1]');
+
+    // UI_MODES restricted to only: scale (balanza), bubbles (círculos rebotando), numberline (recta real)
+    const UI_MODES = ['scale', 'bubbles', 'numberline'];
+
+    const characters = [
+      {
+        name: "Finn",
+        img: "img/finn.png",
+        stats: { ataque: 30, defensa: 30 },
+        attacks: [
+          { name: "Espadazo", damage: 18, uiType: "scale" },
+          { name: "Golpe Fuerte", damage: 28, uiType: "bubbles" },
+          { name: "Ataque Heroico", damage: 40, uiType: "numberline" }
+        ],
+        sprites: { idle: "img/finn_idle.gif", attack: "img/finn_attack.gif", damage: "img/finn_damage.gif" }
+      },
+      {
+        name: "Dulce Princesa",
+        img: "img/dulceprincesa.png",
+        stats: { ataque: 28, defensa: 34 },
+        attacks: [
+          { name: "Rayo de Azúcar", damage: 16, uiType: "scale" },
+          { name: "Explosión Dulce", damage: 29, uiType: "bubbles" },
+          { name: "Magia Real", damage: 38, uiType: "numberline" }
+        ],
+        sprites: { idle: "img/dulceprincesa_idle.gif", attack: "img/dulceprincesa_attack.gif", damage: "img/dulceprincesa_damage.gif" }
+      },
+      {
+        name: "Rey Helado",
+        img: "img/reyhelado.png",
+        stats: { ataque: 26, defensa: 36 },
+        attacks: [
+          { name: "Lanza de Hielo", damage: 17, uiType: "scale" },
+          { name: "Tormenta Glacial", damage: 30, uiType: "bubbles" },
+          { name: "Reyazo Congelante", damage: 42, uiType: "numberline" }
+        ],
+        sprites: { idle: "img/reyhelado_idle.gif", attack: "img/reyhelado_attack.gif", damage: "img/reyhelado_damage.gif" }
+      }
+    ];
+
+    let playerHP = [100,100];
+    let maxHP = [100,100];
+    let currentTurn = 0;
+    let selectedAttack = null;
+    let selectedPlayer = null;
+
+    // For cleaning bubble animations
+    let activeBubbleRafs = [];
+
+    // Modal timer state
+    let modalTimerSeconds = 30;
+    let modalTimerInterval = null;
+
+    function startModalTimer(onTimeout, seconds = 30) {
+      stopModalTimer();
+      modalTimerSeconds = seconds;
+      const timerEl = document.getElementById('modal-timer');
+      if (timerEl) timerEl.textContent = `Tiempo: ${modalTimerSeconds}s`;
+      modalTimerInterval = setInterval(() => {
+        modalTimerSeconds--;
+        if (timerEl) timerEl.textContent = `Tiempo: ${modalTimerSeconds}s`;
+        if (modalTimerSeconds <= 0) {
+          stopModalTimer();
+          // time out -> trigger failure
+          try { onTimeout(); } catch(e){ console.warn('modal timeout handler error', e); }
+        }
+      }, 1000);
+    }
+    function stopModalTimer() {
+      if (modalTimerInterval) {
+        clearInterval(modalTimerInterval);
+        modalTimerInterval = null;
+      }
+    }
+
+    function drawSprite(divId, charIdx, state="idle") {
+      const char = characters[charIdx];
+      const spriteUrl = char && char.sprites ? (char.sprites[state] || char.sprites.idle) : (char && char.img);
+      const el = document.getElementById(divId);
+      if (el && spriteUrl) el.src = spriteUrl;
+    }
+
+    function initBattleScreen() {
+      // p1
+      const p1Char = characters[playerCharsIdx[0]];
+      document.getElementById("stats-p1name").textContent = playerNames[0];
+      document.getElementById("stats-p1char").textContent = p1Char.name;
+      document.getElementById("stats-p1atk").textContent = p1Char.stats.ataque;
+      document.getElementById("stats-p1def").textContent = p1Char.stats.defensa;
+      const hp1 = Math.max(0, playerHP[0]);
+      document.getElementById("stats-p1hp").style.width = `${(hp1/maxHP[0])*100}%`;
+      document.getElementById("stats-p1hptext").textContent = `${hp1} / ${maxHP[0]}`;
+      const p1attacks = document.getElementById("stats-p1attacks");
+      p1attacks.innerHTML = "";
+      p1Char.attacks.forEach((atk, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "attack-btn";
+        btn.textContent = `${atk.name} (${atk.damage} daño)`;
+        btn.onclick = () => openEquationModal(0, idx);
+        btn.disabled = currentTurn !== 0;
+        p1attacks.appendChild(btn);
+      });
+
+      // p2
+      const p2Char = characters[playerCharsIdx[1]];
+      document.getElementById("stats-p2name").textContent = playerNames[1];
+      document.getElementById("stats-p2char").textContent = p2Char.name;
+      document.getElementById("stats-p2atk").textContent = p2Char.stats.ataque;
+      document.getElementById("stats-p2def").textContent = p2Char.stats.defensa;
+      const hp2 = Math.max(0, playerHP[1]);
+      document.getElementById("stats-p2hp").style.width = `${(hp2/maxHP[1])*100}%`;
+      document.getElementById("stats-p2hptext").textContent = `${hp2} / ${maxHP[1]}`;
+      const p2attacks = document.getElementById("stats-p2attacks");
+      p2attacks.innerHTML = "";
+      p2Char.attacks.forEach((atk, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "attack-btn";
+        btn.textContent = `${atk.name} (${atk.damage} daño)`;
+        btn.onclick = () => openEquationModal(1, idx);
+        btn.disabled = currentTurn !== 1;
+        p2attacks.appendChild(btn);
+      });
+
+      // sprites: actualiza a los GIFs correctos según playerCharsIdx
+      drawSprite("sprite-p1", playerCharsIdx[0], "idle");
+      drawSprite("sprite-p2", playerCharsIdx[1], "idle");
+    }
+
+    function calculateDamage(baseDamage, defRival) {
+      return Math.max(1, Math.round(baseDamage - defRival * 0.2));
+    }
+
+    // ecuaciones por dificultad (same generator)
+    function generateEquation(damage) {
+      if (damage <= 18) {
+        const x = Math.floor(Math.random()*10)+1;
+        const a = Math.floor(Math.random()*7)+1;
+        const b = x + a;
+        return { eq: `x + ${a} = ${b}`, sol: x };
+      } else if (damage <= 30) {
+        const a = Math.floor(Math.random()*6)+2;
+        const x = Math.floor(Math.random()*10)+1;
+        const b = Math.floor(Math.random()*7)+1;
+        const c = a * x + b;
+        return { eq: `${a}x + ${b} = ${c}`, sol: x };
+      } else {
+        const a = Math.floor(Math.random()*5)+2;
+        const c = Math.floor(Math.random()*5)+1;
+        const x = Math.floor(Math.random()*8)+1;
+        const b = Math.floor(Math.random()*10);
+        const d = a*x + b - c*x;
+        return { eq: `${a}x + ${b} = ${c}x + ${d}`, sol: x };
+      }
+    }
+
+    // ---- Modal dispatch: only uses scale, bubbles, numberline ----
+    function openEquationModal(playerIdx, attackIdx) {
+      // clear any active bubble animations from previous modal
+      cancelActiveBubbles();
+
+      selectedAttack = attackIdx;
+      selectedPlayer = playerIdx;
+      const attacker = characters[playerCharsIdx[playerIdx]];
+      const defender = characters[playerCharsIdx[1-playerIdx]];
+      const atk = attacker.attacks[attackIdx];
+      const eq = generateEquation(atk.damage);
+
+      // ctx que se pasa a renderers
+      const ctx = { attacker, defender, attackIdx, playerIdx, atk, eq };
+
+      // Escoge UI aleatoriamente entre los modos permitidos: scale, bubbles, numberline
+      const ui = UI_MODES[Math.floor(Math.random() * UI_MODES.length)];
+
+      document.getElementById("modal-bg").style.display = "flex";
+      document.getElementById("modal-equation").textContent = eq.eq;
+
+      // start timer (30s) and pass timeout handler that will submit a wrong answer
+      startModalTimer(() => {
+        // Timeout: hide modal and treat as incorrect answer
+        cancelActiveBubbles();
+        document.getElementById("modal-bg").style.display = "none";
+        answerEquation(false, ctx.atk.damage, ctx.defender.stats.defensa, ctx.playerIdx);
+      }, 30);
+
+      renderModalFor(ui, ctx);
+    }
+
+    // renderModalFor: only implements the three requested UIs.
+    function renderModalFor(ui, ctx) {
+      const container = document.getElementById("modal-options");
+      container.innerHTML = "";
+
+      // helper that cleans timers/animations then routes to answer flow
+      function onAnswerChosen(correct) {
+        stopModalTimer();
+        cancelActiveBubbles();
+        document.getElementById("modal-bg").style.display = "none";
+        answerEquation(correct, ctx.atk.damage, ctx.defender.stats.defensa, ctx.playerIdx);
+      }
+
+      // Balanza (scale)
+      if (ui === "scale") {
+        renderScaleUI(container, ctx, onAnswerChosen);
+        return;
+      }
+
+      // Bubbles (círculos rebotando) - el estudiante debe elegir el correcto
+      if (ui === "bubbles") {
+        renderBubblesUI(container, ctx, onAnswerChosen);
+        return;
+      }
+
+      // Numberline (recta real)
+      if (ui === "numberline") {
+        const sol = ctx.eq.sol;
+        const min = Math.max(0, sol - 7);
+        const max = sol + 7;
+        const line = document.createElement("div");
+        line.className = "numline";
+        for (let v = min; v <= max; v++) {
+          const dot = document.createElement("div");
+          dot.className = "dot";
+          dot.textContent = v;
+          dot.onclick = () => {
+            // visual feedback
+            dot.style.background = "#4dc3ff";
+            setTimeout(() => onAnswerChosen(v === sol), 180);
+          };
+          line.appendChild(dot);
+        }
+        const hint = document.createElement("div");
+        hint.style.fontSize = "12px";
+        hint.style.marginTop = "6px";
+        hint.textContent = "Haz clic en el número correcto en la recta real.";
+        container.appendChild(line);
+        container.appendChild(hint);
+        return;
+      }
+
+      // fallback to scale (shouldn't happen)
+      renderScaleUI(container, ctx, onAnswerChosen);
+    }
+
+    // -----------------------
+    // BUBBLES UI: bolitas rebotando con número (student must pick correct)
+    // -----------------------
+    function renderBubblesUI(container, ctx, onAnswer) {
+      container.innerHTML = "";
+      const sol = ctx.eq.sol;
+      const values = new Set([sol]);
+      while (values.size < 8) {
+        values.add(Math.max(0, sol + (Math.floor(Math.random()*11)-5)));
+      }
+      const arr = Array.from(values).sort(()=>Math.random()-0.5);
+
+      const area = document.createElement('div');
+      area.style.position = 'relative';
+      area.style.width = '520px';
+      area.style.height = '220px';
+      area.style.margin = '6px auto';
+      area.style.borderRadius = '8px';
+      area.style.overflow = 'hidden';
+      area.style.background = 'transparent';
+      container.appendChild(area);
+
+      // Create bubbles and animate with requestAnimationFrame, store RAf ids for cancel
+      arr.forEach((v, i) => {
+        const b = document.createElement('div');
+        b.className = 'bubble';
+        b.textContent = v;
+        // initial random positions inside area
+        const leftPos = Math.random() * (area.clientWidth - 56);
+        const topPos = Math.random() * (area.clientHeight - 56);
+        b.style.left = `${leftPos}px`;
+        b.style.top = `${topPos}px`;
+        area.appendChild(b);
+
+        let vx = (Math.random()*2-1)*0.8;
+        let vy = (Math.random()*2-1)*0.8;
+        let rafId = null;
+        function tick() {
+          let x = parseFloat(b.style.left);
+          let y = parseFloat(b.style.top);
+          x += vx; y += vy;
+          if (x < 0 || x > area.clientWidth - 56) { vx = -vx; x = Math.max(0, Math.min(x, area.clientWidth-56)); }
+          if (y < 0 || y > area.clientHeight - 56) { vy = -vy; y = Math.max(0, Math.min(y, area.clientHeight-56)); }
+          b.style.left = x + 'px';
+          b.style.top = y + 'px';
+          rafId = requestAnimationFrame(tick);
+          activeBubbleRafs.push(rafId);
+        }
+        rafId = requestAnimationFrame(tick);
+        activeBubbleRafs.push(rafId);
+
+        b.onclick = () => {
+          // small visual feedback
+          b.style.transform = 'scale(1.08)';
+          b.style.boxShadow = '0 12px 24px rgba(0,0,0,0.45)';
+          setTimeout(()=> { b.style.transform=''; b.style.boxShadow='0 6px 16px rgba(0,0,0,0.35)'; }, 220);
+          setTimeout(() => onAnswer(Number(b.textContent) === sol), 180);
+        };
+      });
+
+      const hint = document.createElement('div');
+      hint.style.fontSize = '12px';
+      hint.style.marginTop = '8px';
+      hint.textContent = 'Haz clic en la bolita con el valor correcto (tienes 30s).';
+      container.appendChild(hint);
+    }
+
+    function cancelActiveBubbles() {
+      // cancel RAFs
+      while (activeBubbleRafs.length) {
+        const id = activeBubbleRafs.pop();
+        try { cancelAnimationFrame(id); } catch(e) {}
+      }
+      // cleanup modal options area (remove bubble area if present)
+      const opts = document.getElementById('modal-options');
+      if (opts) opts.innerHTML = '';
+    }
+
+    /* --- renderScaleUI: Balanza interactiva --- */
+    function renderScaleUI(container, ctx, onAnswer) {
+      container.innerHTML = '';
+      const sol = ctx.eq.sol;
+      const wrap = document.createElement('div');
+      wrap.style.display = 'flex';
+      wrap.style.flexDirection = 'column';
+      wrap.style.alignItems = 'center';
+      wrap.style.gap = '10px';
+
+      // show equation + hint
+      const eqEl = document.createElement('div');
+      eqEl.style.marginBottom = '6px';
+      eqEl.textContent = ctx.eq.eq + '   (usa las pesas para equilibrar)';
+      eqEl.style.fontWeight = '700';
+      wrap.appendChild(eqEl);
+
+      // scale layout
+      const scale = document.createElement('div');
+      scale.style.width = '100%';
+      scale.style.maxWidth = '520px';
+      scale.style.display = 'flex';
+      scale.style.justifyContent = 'space-around';
+      scale.style.alignItems = 'center';
+      scale.style.gap = '12px';
+
+      const plateLeft = document.createElement('div');
+      plateLeft.className = 'scale-plate';
+      plateLeft.dataset.side = 'left';
+
+      const plateRight = document.createElement('div');
+      plateRight.className = 'scale-plate';
+      plateRight.dataset.side = 'right';
+
+      // show expression and target
+      const leftExpr = document.createElement('div');
+      leftExpr.textContent = ctx.eq.eq.split('=')[0].trim();
+      leftExpr.style.marginBottom = '6px';
+      leftExpr.style.fontWeight = '700';
+      plateLeft.appendChild(leftExpr);
+
+      const rightExpr = document.createElement('div');
+      rightExpr.textContent = `Objetivo: ${sol}`;
+      rightExpr.style.marginBottom = '6px';
+      rightExpr.style.fontWeight = '700';
+      plateRight.appendChild(rightExpr);
+
+      const leftDrop = document.createElement('div'); leftDrop.className = 'dropzone'; plateLeft.appendChild(leftDrop);
+      const rightDrop = document.createElement('div'); rightDrop.className = 'dropzone'; plateRight.appendChild(rightDrop);
+
+      scale.appendChild(plateLeft);
+
+      const pivot = document.createElement('div');
+      pivot.style.width='60px';
+      pivot.style.textAlign='center';
+      pivot.style.color='#cfefff';
+      pivot.innerHTML = '⚖️';
+      scale.appendChild(pivot);
+
+      scale.appendChild(plateRight);
+      wrap.appendChild(scale);
+
+      // palette of weights
+      const palette = document.createElement('div');
+      palette.className = 'scale-palette';
+      const suggestions = [1,2,3,4,5,6,7,8,9,10];
+      suggestions.forEach(v=>{
+        const w = document.createElement('button');
+        w.className = 'scale-weight';
+        w.textContent = v;
+        w.draggable = true;
+        w.dataset.value = v;
+        w.addEventListener('dragstart', (ev)=> {
+          ev.dataTransfer.setData('text/plain', String(v));
+          ev.dataTransfer.effectAllowed = 'move';
+        });
+        // mobile / click fallback: click to add to right by default (or right)
+        w.addEventListener('click', ()=> {
+          const chip = document.createElement('div');
+          chip.textContent = v;
+          chip.dataset.value = v;
+          chip.style.padding='6px 8px';
+          chip.style.borderRadius='6px';
+          chip.style.background='#23395d';
+          chip.style.border='1px solid rgba(255,255,255,0.04)';
+          chip.style.cursor='pointer';
+          chip.addEventListener('click', ()=> chip.remove());
+          // add to rightDrop by default (as action)
+          rightDrop.appendChild(chip);
+        });
+        palette.appendChild(w);
+      });
+      wrap.appendChild(palette);
+
+      // drop handlers
+      [leftDrop, rightDrop].forEach(zone=>{
+        zone.addEventListener('dragover', (e)=> { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; zone.style.outline='2px solid rgba(77,195,255,0.25)'; });
+        zone.addEventListener('dragleave', ()=> zone.style.outline='');
+        zone.addEventListener('drop', (e)=> {
+          e.preventDefault(); zone.style.outline='';
+          const val = Number(e.dataTransfer.getData('text/plain') || e.target.dataset.value || 0);
+          if (!isFinite(val)) return;
+          const chip = document.createElement('div');
+          chip.textContent = val;
+          chip.dataset.value = val;
+          chip.style.padding='6px 8px';
+          chip.style.borderRadius='6px';
+          chip.style.background='#23395d';
+          chip.style.border='1px solid rgba(255,255,255,0.04)';
+          chip.style.cursor='pointer';
+          chip.addEventListener('click', ()=> { chip.remove(); });
+          zone.appendChild(chip);
+        });
+      });
+
+      function sumZone(zone) {
+        let s = 0;
+        zone.querySelectorAll('[data-value]').forEach(n=> s += Number(n.dataset.value||0));
+        return s;
+      }
+
+      function checkScaleAnswer() {
+        const eq = ctx.eq.eq;
+        const leftSum = sumZone(leftDrop);
+        const rightSum = sumZone(rightDrop);
+
+        // parse common generateEquation patterns
+        const m1 = eq.match(/x\s*\+\s*(\d+)\s*=\s*(\d+)/);
+        const m2 = eq.match(/^(\d+)x\s*\+\s*(\d+)\s*=\s*(\d+)$/);
+        const m3 = eq.match(/^(\d+)x\s*\+\s*(\d+)\s*=\s*(\d+)x\s*\+\s*(\d+)$/);
+
+        if (m1) {
+          const a = Number(m1[1]), b = Number(m1[2]);
+          // want x = b - a ; require rightSum equals (b - a) or leftSum equals (b - a)
+          return rightSum === (b - a) || leftSum === (b - a);
+        }
+        if (m2) {
+          const A = Number(m2[1]), B = Number(m2[2]), C = Number(m2[3]);
+          const expectedX = (C - B) / A;
+          return rightSum === expectedX || leftSum === (C - B) || leftSum === expectedX;
+        }
+        if (m3) {
+          const a = Number(m3[1]), b = Number(m3[2]), c = Number(m3[3]), d = Number(m3[4]);
+          const denom = (a - c);
+          if (denom === 0) return false;
+          const expectedX = (d - b) / denom;
+          return rightSum === expectedX || leftSum === expectedX;
+        }
+        // fallback: right or left sums equal target
+        return rightSum === ctx.eq.sol || leftSum === ctx.eq.sol;
+      }
+
+      // actions
+      const actions = document.createElement('div');
+      actions.style.display='flex';
+      actions.style.gap='8px';
+      actions.style.marginTop='10px';
+      const checkBtn = document.createElement('button');
+      checkBtn.className='option-btn';
+      checkBtn.textContent='Comprobar';
+      checkBtn.onclick = ()=> {
+        const ok = checkScaleAnswer();
+        onAnswer(ok);
+      };
+      const cancelBtn = document.createElement('button');
+      cancelBtn.className='option-btn';
+      cancelBtn.textContent='Cancelar';
+      cancelBtn.style.background='#23395d';
+      cancelBtn.onclick = ()=> { container.innerHTML=''; onAnswer(false); };
+      actions.appendChild(checkBtn); actions.appendChild(cancelBtn);
+      wrap.appendChild(actions);
+
+      container.appendChild(wrap);
+    }
+
+    // ---- flujo de respuesta (reutiliza tu lógica) ----
+    function answerEquation(correct, baseDamage, defRival, attackerIdx) {
+      if (correct) {
+        const rival = (attackerIdx === 0) ? 1 : 0;
+        const realDamage = calculateDamage(baseDamage, defRival);
+        animateBattleAttack(attackerIdx, () => {
+          animateBattleDamage(rival, () => {
+            playerHP[rival] -= realDamage;
+            if (playerHP[rival] <= 0) {
+              playerHP[rival] = 0;
+              updateStatsBars();
+
+              // Award coin + record win for the winner (robust)
+              try {
+                awardWinnerCoins(attackerIdx);
+              } catch(e) {
+                console.warn("awardWinnerCoins failed:", e);
+              }
+
+              setTimeout(()=>{ 
+                // show winner overlay instead of alert
+                showWinner(attackerIdx);
+              }, 300);
+              return;
+            }
+            updateStatsBars();
+            currentTurn = rival;
+            initBattleScreen();
+          });
+        });
+      } else {
+        // New behavior: show damage animation on the attacker and a centered message,
+        // then switch turn to the rival.
+        showFailureAndSwitchTurn(attackerIdx);
+      }
+    }
+
+    // Show failure: animate damage for the player who failed and display centered message.
+    function showFailureAndSwitchTurn(attackerIdx) {
+      try {
+        stopModalTimer();
+        cancelActiveBubbles();
+      } catch(e){}
+
+      const rival = (attackerIdx === 0) ? 1 : 0;
+      // determine char index for attacker
+      const sel = JSON.parse(localStorage.getItem('selectedPlayers') || '[{},{}]');
+      const charIdx = (sel && sel[attackerIdx] && typeof sel[attackerIdx].charIdx === 'number')
+                      ? sel[attackerIdx].charIdx
+                      : (playerCharsIdx && typeof playerCharsIdx[attackerIdx] === 'number' ? playerCharsIdx[attackerIdx] : (attackerIdx === 0 ? 0 : 1));
+      const ch = characters[charIdx] || characters[0];
+      const damageSprite = (ch && ch.sprites && ch.sprites.damage) ? ch.sprites.damage : ch.img;
+
+      // 1) animate battlefield sprite (so player's sprite shows damage)
+      drawSprite(`sprite-p${attackerIdx+1}`, charIdx, "damage");
+
+      // 2) set fail overlay sprite and message, show it
+      const failOverlay = document.getElementById('fail-overlay');
+      const failSprite = document.getElementById('fail-sprite');
+      const failText = document.getElementById('fail-text');
+      if (failSprite) failSprite.src = damageSprite;
+      if (failText) failText.textContent = 'Fallaste, pero no te preocupes ya lo haras mejor la proxima vez, sigue intentando';
+
+      if (failOverlay) {
+        failOverlay.style.display = 'flex';
+        failOverlay.setAttribute('aria-hidden', 'false');
+      }
+
+      // 3) after a short delay, hide overlay, restore idle sprite, switch turn and update UI
+      setTimeout(() => {
+        if (failOverlay) {
+          failOverlay.style.display = 'none';
+          failOverlay.setAttribute('aria-hidden', 'true');
+        }
+        // restore battlefield sprite to idle
+        drawSprite(`sprite-p${attackerIdx+1}`, charIdx, "idle");
+
+        // switch turn and update
+        currentTurn = rival;
+        initBattleScreen();
+      }, 2600); // keeps overlay visible while damage animation plays
+    }
+
+    // Robust Award helper: try selectedPlayers.userId, fall back by name
+    function awardWinnerCoins(winnerIdx) {
+      try {
+        // 1) try mapping in selectedPlayers
+        const sel = JSON.parse(localStorage.getItem('selectedPlayers') || '[{},{}]');
+        let userId = sel && sel[winnerIdx] && sel[winnerIdx].userId;
+
+        // 2) if no userId, try to match by name from playerNames
+        if ((!userId || userId === null) && typeof Users !== 'undefined') {
+          const names = JSON.parse(localStorage.getItem('playerNames') || '["Jugador 1","Jugador 2"]');
+          const wantedName = (names[winnerIdx] || "").trim();
+          if (wantedName) {
+            const found = Users.getAll().find(u => u.name === wantedName);
+            if (found) userId = found.id;
+          }
+        } else if ((!userId || userId === null) && typeof Users === 'undefined') {
+          // fallback local storage users key
+          try {
+            const names = JSON.parse(localStorage.getItem('playerNames') || '["Jugador 1","Jugador 2"]');
+            const wantedName = (names[winnerIdx] || "").trim();
+            if (wantedName) {
+              const users = JSON.parse(localStorage.getItem('users_v1') || '[]');
+              const found = users.find(u => u.name === wantedName);
+              if (found) userId = found.id;
+            }
+          } catch(e){}
+        }
+
+        // 3) if found, award coin and win
+        if (userId && typeof Users !== 'undefined') {
+          Users.awardCoin(userId, 1);
+          Users.addWin(userId);
+          console.log(`awardWinnerCoins: awarded 1 coin and +1 win to userId=${userId}`);
+        } else if (userId && typeof Users === 'undefined') {
+          // fallback update local users store
+          try {
+            const users = JSON.parse(localStorage.getItem('users_v1') || '[]');
+            const idx = users.findIndex(u=>u.id===userId);
+            if (idx !== -1) {
+              users[idx].coins = (users[idx].coins || 0) + 1;
+              users[idx].wins = (users[idx].wins || 0) + 1;
+              localStorage.setItem('users_v1', JSON.stringify(users));
+            }
+          } catch(e){
+            console.warn('awardWinnerCoins fallback failed', e);
+          }
+        } else {
+          console.warn('awardWinnerCoins: no userId found for winnerIdx', winnerIdx);
+        }
+
+        // 4) update UI badges if possible (top profiles or stat coins)
+        try {
+          const selAfter = JSON.parse(localStorage.getItem('selectedPlayers') || '[{},{}]');
+          const names = JSON.parse(localStorage.getItem('playerNames') || '["Jugador 1","Jugador 2"]');
+          let leftUser = null, rightUser = null;
+          if (selAfter[0] && selAfter[0].userId && typeof Users !== 'undefined') leftUser = Users.find(selAfter[0].userId);
+          if (!leftUser && typeof Users !== 'undefined') leftUser = Users.getAll().find(u=>u.name===names[0]);
+          if (selAfter[1] && selAfter[1].userId && typeof Users !== 'undefined') rightUser = Users.find(selAfter[1].userId);
+          if (!rightUser && typeof Users !== 'undefined') rightUser = Users.getAll().find(u=>u.name===names[1]);
+
+          if (leftUser && document.getElementById('top-p1-meta')) document.getElementById('top-p1-meta').textContent = `Coins: ${leftUser.coins || 0}`;
+          if (rightUser && document.getElementById('top-p2-meta')) document.getElementById('top-p2-meta').textContent = `Coins: ${rightUser.coins || 0}`;
+
+          if (leftUser && document.getElementById('p1coins')) document.getElementById('p1coins').textContent = leftUser.coins || 0;
+          if (rightUser && document.getElementById('p2coins')) document.getElementById('p2coins').textContent = rightUser.coins || 0;
+        } catch(e){ console.warn('awardWinnerCoins UI update error', e); }
+
+      } catch (e) {
+        console.warn('awardWinnerCoins error:', e);
+      }
+    }
+
+    function animateBattleAttack(attackerIdx, cb) {
+      drawSprite(`sprite-p${attackerIdx+1}`, playerCharsIdx[attackerIdx], "attack");
+      setTimeout(() => {
+        drawSprite(`sprite-p${attackerIdx+1}`, playerCharsIdx[attackerIdx], "idle");
+        if (cb) cb();
+      }, 650);
+    }
+    function animateBattleDamage(targetIdx, cb) {
+      drawSprite(`sprite-p${targetIdx+1}`, playerCharsIdx[targetIdx], "damage");
+      setTimeout(() => {
+        drawSprite(`sprite-p${targetIdx+1}`, playerCharsIdx[targetIdx], "idle");
+        if (cb) cb();
+      }, 650);
+    }
+
+    function updateStatsBars() {
+      const hp1 = Math.max(0, playerHP[0]);
+      document.getElementById("stats-p1hp").style.width = `${(hp1/maxHP[0])*100}%`;
+      document.getElementById("stats-p1hptext").textContent = `${hp1} / ${maxHP[0]}`;
+      const hp2 = Math.max(0, playerHP[1]);
+      document.getElementById("stats-p2hp").style.width = `${(hp2/maxHP[1])*100}%`;
+      document.getElementById("stats-p2hptext").textContent = `${hp2} / ${maxHP[1]}`;
+    }
+
+    function manualCancelModal(){
+      // treat manual cancel as incorrect answer
+      stopModalTimer();
+      cancelActiveBubbles();
+      document.getElementById("modal-bg").style.display = "none";
+      // call answer as incorrect; pass placeholder values (will just switch turn and show failure)
+      if (selectedPlayer !== null && selectedAttack !== null) {
+        answerEquation(false, characters[playerCharsIdx[selectedPlayer]].attacks[selectedAttack].damage, characters[playerCharsIdx[1-selectedPlayer]].stats.defensa, selectedPlayer);
+      } else {
+        // fallback behavior
+        currentTurn = currentTurn === 0 ? 1 : 0;
+        initBattleScreen();
+      }
+    }
+
+    // Show winner overlay with character and message
+    function showWinner(winnerIdx) {
+      stopModalTimer();
+      cancelActiveBubbles();
+      // determine display name
+      const sel = JSON.parse(localStorage.getItem('selectedPlayers') || '[{},{}]');
+      let displayName = null;
+      if (sel[winnerIdx] && sel[winnerIdx].userId) {
+        const u = (typeof Users !== 'undefined' && Users.find) ? Users.find(sel[winnerIdx].userId) : (function(){ try { return JSON.parse(localStorage.getItem('users_v1')||'[]').find(x=>x.id===sel[winnerIdx].userId); } catch(e){return null;} })();
+        if (u) displayName = u.name;
+      }
+      if (!displayName) {
+        displayName = playerNames[winnerIdx] || `Jugador ${winnerIdx+1}`;
+      }
+
+      // character sprite
+      const charIdx = (sel[winnerIdx] && typeof sel[winnerIdx].charIdx === 'number') ? sel[winnerIdx].charIdx :
+                      (playerCharsIdx && typeof playerCharsIdx[winnerIdx] === 'number') ? playerCharsIdx[winnerIdx] : (winnerIdx===0?0:1);
+      const ch = characters[charIdx] || characters[0];
+      const spriteUrl = (ch && ch.sprites && ch.sprites.idle) ? ch.sprites.idle : ch.img;
+
+      document.getElementById('winner-sprite').src = spriteUrl;
+      document.getElementById('winner-title').textContent = `¡Felicitaciones, ${displayName}!`;
+      document.getElementById('winner-text').textContent = 'Lo has hecho muy bien — eres un crack matemático';
+
+      // show overlay
+      const overlay = document.getElementById('winner-overlay');
+      overlay.style.display = 'flex';
+      overlay.setAttribute('aria-hidden','false');
+
+      // disable interactions while overlay is visible
+      currentTurn = -1;
+      initBattleScreen();
+    }
+
+    function hideWinner() {
+      const overlay = document.getElementById('winner-overlay');
+      overlay.style.display = 'none';
+      overlay.setAttribute('aria-hidden','true');
+    }
+
+    // Winner action buttons
+    document.addEventListener('DOMContentLoaded', () => {
+      const playAgain = document.getElementById('winner-playagain');
+      const backBtn = document.getElementById('winner-back');
+      if (playAgain) playAgain.addEventListener('click', ()=>{ hideWinner(); resetGame(); });
+      if (backBtn) backBtn.addEventListener('click', ()=> { window.location.href = 'index.html'; });
+
+      // back-to-start button
+      const backTop = document.getElementById('back-to-start');
+      if (backTop) backTop.addEventListener('click', ()=> { window.location.href = 'index.html'; });
+    });
+
+    function resetGame(){ playerHP=[100,100]; currentTurn=0; initBattleScreen(); hideWinner(); }
+
+    window.onload = initBattleScreen;
+  </script>
+</body>
+</html>
